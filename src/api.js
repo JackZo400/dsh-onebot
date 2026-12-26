@@ -364,13 +364,16 @@ export function createWsTransport(options) {
     })
   }
 
-  function handleFrame(raw) {
+  function handleFrame(raw, source) {
+    if (closed || socket !== source) return
     if (raw === undefined || raw === null) return
     let data = raw
     if (typeof data !== 'string') {
       // 浏览器给 Blob；ws 包给 Buffer；都收成字符串
       if (data && typeof data.text === 'function') {
-        void data.text().then(handleFrame)
+        void Promise.resolve().then(() => data.text())
+          .then((text) => handleFrame(text, source))
+          .catch(() => log('无法读取 WebSocket 消息'))
         return
       }
       data = String(data)
@@ -417,6 +420,7 @@ export function createWsTransport(options) {
   }
 
   function handleClose(ev) {
+    socket = undefined
     const wasOpen = open
     open = false
     failPending('连接断了')
@@ -464,11 +468,15 @@ export function createWsTransport(options) {
   }
 
   function bind(socketLike) {
+    // 上一代连接迟到的 close/message 不得中断新连接和在途调用。
+    const active = (fn) => (...args) => {
+      if (!closed && socket === socketLike) fn(...args)
+    }
     const handlers = {
-      open: handleOpen,
-      close: handleClose,
-      error: handleError,
-      message: (payload) => handleFrame(payload && typeof payload === 'object' && 'data' in payload ? payload.data : payload),
+      open: active(handleOpen),
+      close: active(handleClose),
+      error: active(handleError),
+      message: (payload) => handleFrame(payload && typeof payload === 'object' && 'data' in payload ? payload.data : payload, socketLike),
     }
     if (typeof socketLike.addEventListener === 'function') {
       for (const [ev, fn] of Object.entries(handlers)) socketLike.addEventListener(ev, fn)
@@ -482,7 +490,7 @@ export function createWsTransport(options) {
   }
 
   function connect() {
-    if (closed) return
+    if (closed || socket) return
     open = false
     errorLogged = false
     try {
@@ -491,6 +499,9 @@ export function createWsTransport(options) {
       socket = new Impl(urlWithToken(), undefined, accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined)
       bind(socket)
     } catch (e) {
+      const failed = socket
+      socket = undefined
+      try { failed?.close?.() } catch {}
       log('建连接失败：', e?.message ?? String(e))
       scheduleReconnect('建连接失败')
     }
@@ -504,6 +515,7 @@ export function createWsTransport(options) {
     },
     async call(action, params) {
       await waitOpen()
+      if (!open || closed) throw new OneBotApiError('连接已关闭')
       const echo = `dsh-onebot-${++echoSeq}`
       return await new Promise((resolve, reject) => {
         const timer = setTimeout(() => {

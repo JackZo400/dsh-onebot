@@ -44,7 +44,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node test/selftest.mjs && node test/plugin-selftest.mjs"
+    "test": "node test/selftest.mjs && node test/plugin-selftest.mjs && node --test test/regression.test.mjs"
   },
   "dsh": {
     "bundle": {
