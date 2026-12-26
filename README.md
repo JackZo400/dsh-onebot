@@ -1,18 +1,14 @@
-> **暂停开发 / Development paused**
->
-> 因家庭原因暂时无法继续开发，等稳定后继续。
->
-> Development is temporarily paused for family reasons. It will resume once things settle.
-
----
-
 # dsh-onebot
 
 [English](README.en.md) | 简体中文
 
+[安装](#安装) · [配置示例](cordis.patch.yml) · [事件解析](src/event.js) · [测试](#测试) · [许可证](LICENSE)
+
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）用的 **QQ 通道**：一个标准的
 [OneBot 11](https://github.com/botuniverse/onebot-11) 客户端 —— 连上你自己跑的那个 OneBot 实现，
 把你的 dsh Agent 接进 QQ 群和私聊。
+
+> 先准备一个 OneBot 11 服务端。需要接收消息时配置正向 WebSocket，只有 HTTP 地址时只能发送。`npm test` 用模拟事件检查收发逻辑，无需登录 QQ。
 
 零依赖：只用 Node 内置的东西（`fetch` / `WebSocket` / `node:crypto`），没有 npm 包要装。
 
@@ -76,8 +72,7 @@ dsh plugin --profile web add github:JackZo400/dsh-onebot
 或者 clone 到本地，在 bundle patch 里 insert（`cordis.patch.yml` 里那份示例可以直接抄）。
 
 **环境**：Node **18+**（HTTP 那半边够用）。要**收消息**需要 WebSocket：
-Node **22+** 自带全局 `WebSocket`；Node 18/20 请在配置里注入（`WebSocketImpl`）或者
-先用 HTTP 半通（能发不能收）。插件本体不依赖任何 npm 包。
+建议使用自带全局 `WebSocket` 的 Node 24。在不提供全局实现的环境中，宿主可通过 JavaScript 配置项 `WebSocket` 传入构造函数。`WebSocketImpl` 是内部参数名。
 
 ## 从零接入（照这个顺序做）
 
@@ -236,7 +231,3 @@ node test/plugin-selftest.mjs   # 插件层：拿假 ctx 把 apply() 真跑起�
 ## License
 
 MIT，见 `LICENSE`。
-
-## English
-
-→ Full English README: [README.en.md](README.en.md)

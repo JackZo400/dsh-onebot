@@ -2,9 +2,13 @@
 
 [简体中文](README.md) | English
 
+[Install](#install) · [Configuration sample](cordis.patch.yml) · [Event parsing](src/event.js) · [Tests](#tests) · [License](LICENSE)
+
 A **QQ channel** for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh): a standard
 [OneBot 11](https://github.com/botuniverse/onebot-11) client — it connects to the OneBot implementation you
 run yourself and brings your dsh agent into QQ groups and private chats.
+
+> Start with a OneBot 11 server. Use a forward WebSocket connection to receive events. HTTP alone supports sending only. Run `npm test` with simulated events, without signing in to QQ.
 
 Zero dependencies: only Node built-ins (`fetch` / `WebSocket` / `node:crypto`); there is no npm package to
 install.
@@ -81,9 +85,7 @@ dsh plugin --profile web add github:JackZo400/dsh-onebot
 Or clone it locally and insert it in your bundle patch (you can copy the example in `cordis.patch.yml` as
 is).
 
-**Environment**: Node **18+** (enough for the HTTP half). **Receiving messages** needs WebSocket: Node
-**22+** ships a global `WebSocket`; on Node 18/20 inject one in the config (`WebSocketImpl`) or start with
-the HTTP half only (can send, cannot receive). The plugin itself depends on no npm package.
+**Environment**: Node **18+** (enough for the HTTP half). **Receiving messages** needs WebSocket: Node 24 provides it globally. If the runtime lacks it, the host can pass a constructor through the JavaScript option `WebSocket`. The name `WebSocketImpl` is internal.
 
 ## Getting connected from scratch (in this order)
 
